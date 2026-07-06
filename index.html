@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pacientes — Policlínico ULEAM</title>
+    <link rel="stylesheet" href="shared/css/variables.css">
+    <link rel="stylesheet" href="shared/css/global.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">+</div>
+            <div class="logo-text">Policlínico<small>ULEAM</small></div>
+        </div>
+        <div class="menu-section-title">Módulos</div>
+        <a href="index.html"    class="menu-item active"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Pacientes</a>
+        <a href="historial.html" class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span> Historial Clínico</a>
+        <a href="citas.html"    class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> Citas Médicas</a>
+        <a href="reportes.html" class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Reportes</a>
+        <div class="sidebar-footer">© 2026 ULEAM v2.0</div>
+    </nav>
+
+    <main class="main-content" id="app">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Gestión de Pacientes</div>
+                <div class="topbar-subtitle">Registro y administración del padrón de pacientes</div>
+            </div>
+            <div class="topbar-right">
+                <div class="user-badge">
+                    <div class="user-avatar" id="topbarIniciales">AD</div>
+                    <div>
+                        <div style="font-weight:600;font-size:0.85rem;" id="topbarNombre">Administrador</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);" id="topbarRol">Administrador</div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="auth.logout()">Salir</button>
+            </div>
+        </header>
+
+        <div class="content-area">
+
+            <!-- ===== VISTA: LISTA ===== -->
+            <div id="vistaListaPacientes">
+                <div class="page-header">
+                    <h2>Padrón de Pacientes</h2>
+                    <button class="btn" data-permiso="pacientes_crear" onclick="abrirFormulario()">+ Registrar Paciente</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <div class="search-bar" style="max-width:360px;flex:1;">
+                            <input type="text" id="buscadorPacientes" v-model="busqueda" class="form-control" placeholder="Buscar por nombre, cédula, teléfono...">
+                        </div>
+                        <span id="contadorPacientes" style="font-size:0.85rem;color:var(--text-muted);">{{ pacientesFiltrados.length }} paciente(s) registrado(s)</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Cédula</th>
+                                    <th>Nombre completo</th>
+                                    <th>Edad / Género</th>
+                                    <th>Teléfono</th>
+                                    <th>Email</th>
+                                    <th>Tipo de sangre</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="bodyPacientes">
+                                <tr v-for="p in pacientesFiltrados" :key="p.id">
+                                    <td><strong>{{ p.cedula }}</strong></td>
+                                    <td>{{ p.nombres }} {{ p.apellidos }}</td>
+                                    <td>{{ p.edad || '—' }}<br><small style="color:var(--text-muted)">{{ p.genero }}</small></td>
+                                    <td>{{ p.telCelular }}</td>
+                                    <td>{{ p.email }}</td>
+                                    <td><span class="badge" style="background:#dbeafe;color:#1e3a8a;">{{ p.tipoSangre || '?' }}</span></td>
+                                    <td style="display:flex;gap:6px;flex-wrap:wrap;">
+                                        <button v-if="puedeEditar" class="btn btn-sm" style="background:#3b82f6;" @click="editarPaciente(p.id)">Editar</button>
+                                        <button v-if="puedeEliminar" class="btn btn-sm btn-danger" @click="eliminarPaciente(p.id)">Eliminar</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="sinPacientes" class="empty-state" v-show="pacientesFiltrados.length === 0">
+                        <div class="empty-icon"></div>
+                        <p>No hay pacientes registrados aún.<br>Haga clic en <strong>+ Registrar Paciente</strong> para comenzar.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ===== VISTA: FORMULARIO ===== -->
+            <div id="vistaFormularioPaciente" style="display:none;">
+                <div class="page-header">
+                    <h2 id="tituloFormulario">Registrar Nuevo Paciente</h2>
+                    <button class="btn btn-secondary" onclick="volverLista()">Volver a la lista</button>
+                </div>
+
+                <form id="formPaciente" novalidate>
+                    <input type="hidden" id="modoEdicion" value="nuevo">
+
+                    <!-- SECCIÓN 1: IDENTIFICACIÓN PERSONAL -->
+                    <div class="form-section">
+                        <h3>Sección 1 — Identificación Personal</h3>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Cédula de identidad <span class="req">*</span></label>
+                                <input type="text" id="cedula" class="form-control" maxlength="10" placeholder="1300000000">
+                                <span class="error-msg" id="err-cedula">Ingrese una cédula ecuatoriana válida (10 dígitos).</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Número de historia clínica</label>
+                                <input type="text" id="nroHistoria" class="form-control" placeholder="Se genera automáticamente" readonly>
+                            </div>
+                            <div class="form-group">
+                                <label>Nombres <span class="req">*</span></label>
+                                <input type="text" id="nombres" class="form-control" placeholder="Nombres completos">
+                                <span class="error-msg" id="err-nombres">Mínimo 3 caracteres, solo letras.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Apellidos <span class="req">*</span></label>
+                                <input type="text" id="apellidos" class="form-control" placeholder="Apellidos completos">
+                                <span class="error-msg" id="err-apellidos">Mínimo 3 caracteres, solo letras.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Fecha de nacimiento <span class="req">*</span></label>
+                                <input type="date" id="fechaNacimiento" class="form-control">
+                                <span class="error-msg" id="err-fechaNacimiento">La fecha no puede ser futura ni inválida.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Edad calculada</label>
+                                <input type="text" id="edad" class="form-control" readonly placeholder="Se calcula automáticamente">
+                            </div>
+                            <div class="form-group">
+                                <label>Género <span class="req">*</span></label>
+                                <select id="genero" class="form-control">
+                                    <option value="">Seleccione...</option>
+                                    <option>Masculino</option>
+                                    <option>Femenino</option>
+                                    <option>Otro</option>
+                                    <option>Prefiero no decir</option>
+                                </select>
+                                <span class="error-msg" id="err-genero">Seleccione el género.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Estado civil <span class="req">*</span></label>
+                                <select id="estadoCivil" class="form-control">
+                                    <option value="">Seleccione...</option>
+                                    <option>Soltero/a</option>
+                                    <option>Casado/a</option>
+                                    <option>Divorciado/a</option>
+                                    <option>Viudo/a</option>
+                                    <option>Unión de hecho</option>
+                                </select>
+                                <span class="error-msg" id="err-estadoCivil">Seleccione el estado civil.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Tipo de sangre <span class="req">*</span></label>
+                                <select id="tipoSangre" class="form-control">
+                                    <option value="">Seleccione...</option>
+                                    <option>O+</option><option>O-</option>
+                                    <option>A+</option><option>A-</option>
+                                    <option>B+</option><option>B-</option>
+                                    <option>AB+</option><option>AB-</option>
+                                    <option>Desconocido</option>
+                                </select>
+                                <span class="error-msg" id="err-tipoSangre">Seleccione el tipo de sangre.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Nacionalidad</label>
+                                <input type="text" id="nacionalidad" class="form-control" value="Ecuatoriana">
+                            </div>
+                            <div class="form-group">
+                                <label>Etnia / Autoidentificación</label>
+                                <select id="etnia" class="form-control">
+                                    <option value="">Seleccione...</option>
+                                    <option>Mestizo/a</option>
+                                    <option>Blanco/a</option>
+                                    <option>Afroecuatoriano/a</option>
+                                    <option>Indígena</option>
+                                    <option>Montubio/a</option>
+                                    <option>Otro</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Nivel de instrucción</label>
+                                <select id="instruccion" class="form-control">
+                                    <option value="">Seleccione...</option>
+                                    <option>Sin instrucción</option>
+                                    <option>Primaria</option>
+                                    <option>Secundaria</option>
+                                    <option>Superior</option>
+                                    <option>Posgrado</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Ocupación / Profesión</label>
+                                <input type="text" id="ocupacion" class="form-control" placeholder="Ej: Docente, Ingeniero...">
+                            </div>
+                            <div class="form-group">
+                                <label>Lugar de nacimiento</label>
+                                <input type="text" id="lugarNacimiento" class="form-control" placeholder="Ciudad, País">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN 2: CONTACTO Y DOMICILIO -->
+                    <div class="form-section">
+                        <h3>Sección 2 — Contacto y Domicilio</h3>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Teléfono celular <span class="req">*</span></label>
+                                <input type="text" id="telCelular" class="form-control" maxlength="10" placeholder="09XXXXXXXX">
+                                <span class="error-msg" id="err-telCelular">Formato requerido: 09XXXXXXXX (10 dígitos).</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Teléfono fijo</label>
+                                <input type="text" id="telFijo" class="form-control" placeholder="05XXXXXXX (opcional)">
+                                <span class="error-msg" id="err-telFijo">Formato de teléfono fijo inválido.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Correo electrónico <span class="req">*</span></label>
+                                <input type="email" id="email" class="form-control" placeholder="correo@ejemplo.com">
+                                <span class="error-msg" id="err-email">Ingrese un correo electrónico válido.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Provincia <span class="req">*</span></label>
+                                <select id="provincia" class="form-control">
+                                    <option value="">Seleccione...</option>
+                                    <option>Manabí</option><option>Guayas</option>
+                                    <option>Pichincha</option><option>Azuay</option>
+                                    <option>El Oro</option><option>Esmeraldas</option>
+                                    <option>Sucumbíos</option><option>Orellana</option>
+                                    <option>Los Ríos</option><option>Cotopaxi</option>
+                                    <option>Tungurahua</option><option>Chimborazo</option>
+                                    <option>Imbabura</option><option>Carchi</option>
+                                    <option>Bolívar</option><option>Cañar</option>
+                                    <option>Loja</option><option>Morona Santiago</option>
+                                    <option>Napo</option><option>Pastaza</option>
+                                    <option>Zamora Chinchipe</option><option>Galápagos</option>
+                                    <option>Santo Domingo</option><option>Santa Elena</option>
+                                </select>
+                                <span class="error-msg" id="err-provincia">Seleccione una provincia.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Ciudad / Cantón <span class="req">*</span></label>
+                                <input type="text" id="ciudad" class="form-control" placeholder="Ej: Manta">
+                                <span class="error-msg" id="err-ciudad">Ingrese la ciudad.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Sector / Barrio</label>
+                                <input type="text" id="sector" class="form-control" placeholder="Nombre del barrio o sector">
+                            </div>
+                            <div class="form-group" style="grid-column: 1 / -1;">
+                                <label>Dirección domiciliaria <span class="req">*</span></label>
+                                <input type="text" id="direccion" class="form-control" placeholder="Calle principal e intersección, número de casa...">
+                                <span class="error-msg" id="err-direccion">Ingrese la dirección.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Referencia de domicilio</label>
+                                <input type="text" id="referenciaDomicilio" class="form-control" placeholder="Ej: Junto al parque central">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN 3: CONTACTO DE EMERGENCIA -->
+                    <div class="form-section">
+                        <h3>Sección 3 — Contacto de Emergencia</h3>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Nombre del contacto <span class="req">*</span></label>
+                                <input type="text" id="contactoNombre" class="form-control" placeholder="Nombres y apellidos">
+                                <span class="error-msg" id="err-contactoNombre">Ingrese el nombre del contacto de emergencia.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Relación con el paciente <span class="req">*</span></label>
+                                <select id="contactoRelacion" class="form-control">
+                                    <option value="">Seleccione...</option>
+                                    <option>Padre / Madre</option>
+                                    <option>Hijo/a</option>
+                                    <option>Cónyuge</option>
+                                    <option>Hermano/a</option>
+                                    <option>Abuelo/a</option>
+                                    <option>Tío/a</option>
+                                    <option>Amigo/a</option>
+                                    <option>Otro</option>
+                                </select>
+                                <span class="error-msg" id="err-contactoRelacion">Seleccione la relación.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Teléfono del contacto <span class="req">*</span></label>
+                                <input type="text" id="contactoTel" class="form-control" maxlength="10" placeholder="09XXXXXXXX">
+                                <span class="error-msg" id="err-contactoTel">Ingrese un número de contacto válido.</span>
+                            </div>
+                            <div class="form-group">
+                                <label>Dirección del contacto</label>
+                                <input type="text" id="contactoDireccion" class="form-control" placeholder="Dirección (opcional)">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN 4: ANTECEDENTES MÉDICOS -->
+                    <div class="form-section">
+                        <h3>Sección 4 — Antecedentes Médicos</h3>
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label>Alergias conocidas</label>
+                                <input type="text" id="alergias" class="form-control" placeholder="Ej: Penicilina, Látex, Polen... o Ninguna">
+                            </div>
+                            <div class="form-group">
+                                <label>Medicamentos en uso actual</label>
+                                <input type="text" id="medicamentos" class="form-control" placeholder="Ej: Losartán 50mg, Metformina... o Ninguno">
+                            </div>
+                            <div class="form-group">
+                                <label>Antecedentes patológicos personales</label>
+                                <textarea id="antPersonales" class="form-control" rows="2" placeholder="Enfermedades crónicas, cirugías previas, hospitalizaciones..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Antecedentes familiares</label>
+                                <textarea id="antFamiliares" class="form-control" rows="2" placeholder="Diabetes, hipertensión, cáncer u otras enfermedades heredofamiliares..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Hábitos y estilos de vida</label>
+                                <textarea id="habitos" class="form-control" rows="2" placeholder="Tabaco, alcohol, actividad física, dieta especial..."></textarea>
+                            </div>
+                            <div class="form-group">
+                                <label>Observaciones adicionales</label>
+                                <textarea id="obsAdicionales" class="form-control" rows="2" placeholder="Cualquier información médica relevante..."></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Datos biométricos iniciales -->
+                        <div style="margin-top:10px;">
+                            <label style="font-weight:600;font-size:0.87rem;color:#374151;display:block;margin-bottom:10px;">Datos biométricos de ingreso</label>
+                            <div class="form-grid-4">
+                                <div class="form-group">
+                                    <label>Peso (kg)</label>
+                                    <input type="number" id="peso" class="form-control" step="0.1" min="1" max="350" placeholder="Ej: 70">
+                                    <span class="error-msg" id="err-peso">Valor entre 1 y 350 kg.</span>
+                                </div>
+                                <div class="form-group">
+                                    <label>Altura (cm)</label>
+                                    <input type="number" id="altura" class="form-control" step="1" min="40" max="260" placeholder="Ej: 165">
+                                    <span class="error-msg" id="err-altura">Valor entre 40 y 260 cm.</span>
+                                </div>
+                                <div class="form-group">
+                                    <label>IMC</label>
+                                    <input type="text" id="imc" class="form-control" readonly placeholder="Automático">
+                                </div>
+                                <div class="form-group">
+                                    <label>Clasificación IMC</label>
+                                    <input type="text" id="clasificacionIMC" class="form-control" readonly placeholder="Automático">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECCIÓN 5: INFORMACIÓN DE SEGURO -->
+                    <div class="form-section">
+                        <h3>Sección 5 — Seguro Médico</h3>
+                        <div class="form-group">
+                            <div class="checkbox-group" style="margin-bottom:12px;">
+                                <input type="checkbox" id="tieneSeguros">
+                                <label for="tieneSeguros" style="font-weight:500;">El paciente cuenta con seguro médico</label>
+                            </div>
+                        </div>
+                        <div id="camposSeguros" style="display:none;">
+                            <div class="form-grid-2">
+                                <div class="form-group">
+                                    <label>Tipo de seguro</label>
+                                    <select id="tipoSeguro" class="form-control">
+                                        <option value="">Seleccione...</option>
+                                        <option>IESS (Seguro General)</option>
+                                        <option>ISSFA</option>
+                                        <option>ISSPOL</option>
+                                        <option>Seguro privado</option>
+                                        <option>MSP / Gratuito</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Número de afiliado</label>
+                                    <input type="text" id="nroSeguro" class="form-control" placeholder="Número de afiliación o póliza">
+                                </div>
+                                <div class="form-group">
+                                    <label>Tipo de afiliación</label>
+                                    <select id="tipoAfiliacion" class="form-control">
+                                        <option value="">Seleccione...</option>
+                                        <option>Activo</option>
+                                        <option>Voluntario</option>
+                                        <option>Dependiente</option>
+                                        <option>Jubilado</option>
+                                        <option>Montepío</option>
+                                    </select>
+                                </div>
+                                <div class="form-group">
+                                    <label>Empresa aseguradora / Empleador</label>
+                                    <input type="text" id="empresa" class="form-control" placeholder="Nombre de la empresa o institución">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Botones -->
+                    <div style="display:flex;gap:12px;margin-bottom:40px;justify-content:flex-end;">
+                        <button type="button" class="btn btn-secondary" onclick="volverLista()">Cancelar</button>
+                        <button type="button" class="btn btn-secondary" onclick="limpiarFormulario()">Limpiar</button>
+                        <button type="submit" class="btn" id="btnGuardar">Guardar Paciente</button>
+                    </div>
+                </form>
+            </div>
+
+        </div><!-- /content-area -->
+    </main>
+
+    <script src="shared/js/storage.js"></script>
+    <script src="shared/js/auth.js"></script>
+    <script src="shared/js/helpers.js"></script>
+    <script>
+    const { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            const busqueda       = ref('');
+            const listaPacientes = ref([]);
+
+            const puedeEditar   = auth.can('pacientes_editar');
+            const puedeEliminar = auth.can('pacientes_eliminar');
+
+            const pacientesFiltrados = computed(() => {
+                const term = busqueda.value.toLowerCase().trim();
+                if (!term) return listaPacientes.value;
+                return listaPacientes.value.filter(p => {
+                    return (p.cedula + ' ' + p.nombres + ' ' + p.apellidos + ' ' + p.telCelular + ' ' + p.email)
+                        .toLowerCase().includes(term);
+                });
+            });
+
+            function cargarPacientes() {
+                listaPacientes.value = storage.get('pacientes') || [];
+            }
+
+            function editarPaciente(id) {
+                window.editarPacienteForm(id);
+            }
+
+            function eliminarPaciente(id) {
+                if (!confirm('¿Está seguro de eliminar permanentemente a este paciente?\n\nEsta acción no se puede deshacer.')) return;
+                storage.removeItem('pacientes', id);
+                toast.success('Paciente eliminado del sistema.');
+                cargarPacientes();
+            }
+
+            onMounted(() => {
+                cargarPacientes();
+            });
+
+            // Exponer recarga para que el formulario llame después de guardar
+            window.vueRecargarPacientes = cargarPacientes;
+
+            return { busqueda, pacientesFiltrados, puedeEditar, puedeEliminar, editarPaciente, eliminarPaciente };
+        }
+    }).mount('#app');
+
+    // =====================================================
+    //  Funciones de formulario (fuera de Vue, operan el DOM)
+    // =====================================================
+
+    function abrirFormulario(modo) {
+        if (!modo) modo = 'nuevo';
+        document.getElementById('vistaListaPacientes').style.display    = 'none';
+        document.getElementById('vistaFormularioPaciente').style.display = 'block';
+        if (modo === 'nuevo') {
+            document.getElementById('tituloFormulario').textContent = 'Registrar Nuevo Paciente';
+            document.getElementById('btnGuardar').textContent = 'Guardar Paciente';
+            document.getElementById('modoEdicion').value = 'nuevo';
+            var campoCedula = document.getElementById('cedula');
+            campoCedula.removeAttribute('readonly');
+            campoCedula.style.background = '';
+            campoCedula.title = '';
+            limpiarFormulario();
+            generarNroHistoria();
+        }
+        window.scrollTo(0, 0);
+    }
+
+    function volverLista() {
+        document.getElementById('vistaFormularioPaciente').style.display = 'none';
+        document.getElementById('vistaListaPacientes').style.display    = 'block';
+        if (window.vueRecargarPacientes) window.vueRecargarPacientes();
+    }
+
+    function limpiarFormulario() {
+        document.getElementById('formPaciente').reset();
+        validadores.limpiarMarcas();
+        document.getElementById('camposSeguros').style.display = 'none';
+        document.getElementById('imc').value = '';
+        document.getElementById('clasificacionIMC').value = '';
+        document.getElementById('edad').value = '';
+    }
+
+    function generarNroHistoria() {
+        const pacientes = storage.get('pacientes') || [];
+        const nro = 'HC-' + String(2026) + '-' + String(pacientes.length + 1).padStart(4, '0');
+        document.getElementById('nroHistoria').value = nro;
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        document.getElementById('fechaNacimiento').addEventListener('change', function() {
+            const ok = validadores.validarFechaNacimiento(this.value);
+            validadores.marcarCampo('fechaNacimiento', ok);
+            validadores.mostrarError('err-fechaNacimiento', !ok);
+            document.getElementById('edad').value = ok ? validadores.calcularEdad(this.value) + ' años' : '';
+        });
+
+        function recalcularIMC() {
+            var peso = parseFloat(document.getElementById('peso').value);
+            var alt  = parseFloat(document.getElementById('altura').value);
+            var imc  = validadores.calcularIMC(peso, alt);
+            document.getElementById('imc').value = imc;
+            document.getElementById('clasificacionIMC').value = imc ? validadores.clasificarIMC(imc) : '';
+        }
+        document.getElementById('peso').addEventListener('input', recalcularIMC);
+        document.getElementById('altura').addEventListener('input', recalcularIMC);
+
+        document.getElementById('tieneSeguros').addEventListener('change', function() {
+            document.getElementById('camposSeguros').style.display = this.checked ? 'grid' : 'none';
+            if (!this.checked) {
+                document.getElementById('tipoSeguro').value = '';
+                document.getElementById('nroSeguro').value = '';
+                document.getElementById('tipoAfiliacion').value = '';
+                document.getElementById('empresa').value = '';
+            }
+        });
+
+        var validacionesCampos = [
+            { id: 'cedula',   errId: 'err-cedula',   fn: function(v){ return validadores.validarCedulaEcuador(v); } },
+            { id: 'nombres',  errId: 'err-nombres',  fn: function(v){ return validadores.validarNombre(v); } },
+            { id: 'apellidos',errId: 'err-apellidos',fn: function(v){ return validadores.validarNombre(v); } },
+            { id: 'telCelular',errId:'err-telCelular',fn: function(v){ return validadores.validarTelefono(v); } },
+            { id: 'telFijo',  errId: 'err-telFijo',  fn: function(v){ return !v || validadores.validarTelefonoFijo(v); } },
+            { id: 'email',    errId: 'err-email',    fn: function(v){ return validadores.validarEmail(v); } },
+            { id: 'peso',     errId: 'err-peso',     fn: function(v){ return !v || validadores.validarPeso(v); } },
+            { id: 'altura',   errId: 'err-altura',   fn: function(v){ return !v || validadores.validarAltura(v); } }
+        ];
+
+        validacionesCampos.forEach(function(cfg) {
+            var el = document.getElementById(cfg.id);
+            if (el) {
+                el.addEventListener('blur', function() {
+                    var ok = cfg.fn(this.value);
+                    validadores.marcarCampo(cfg.id, ok);
+                    validadores.mostrarError(cfg.errId, !ok);
+                });
+            }
+        });
+
+        document.getElementById('formPaciente').addEventListener('submit', function(e) {
+            e.preventDefault();
+
+            var modo = document.getElementById('modoEdicion').value;
+            var permReq = (modo === 'editar') ? 'pacientes_editar' : 'pacientes_crear';
+            if (!auth.can(permReq)) {
+                toast.error('No tienes permiso para realizar esta acción.');
+                return;
+            }
+
+            if (!validarFormulario()) return;
+
+            var cedula = document.getElementById('cedula').value.trim();
+            var paciente = {
+                id: cedula, cedula: cedula,
+                nroHistoria: document.getElementById('nroHistoria').value,
+                nombres: document.getElementById('nombres').value.trim(),
+                apellidos: document.getElementById('apellidos').value.trim(),
+                fechaNacimiento: document.getElementById('fechaNacimiento').value,
+                edad: document.getElementById('edad').value,
+                genero: document.getElementById('genero').value,
+                tipoSangre: document.getElementById('tipoSangre').value,
+                estadoCivil: document.getElementById('estadoCivil').value,
+                ocupacion: document.getElementById('ocupacion').value,
+                nacionalidad: document.getElementById('nacionalidad').value,
+                etnia: document.getElementById('etnia').value,
+                instruccion: document.getElementById('instruccion').value,
+                lugarNacimiento: document.getElementById('lugarNacimiento').value,
+                telCelular: document.getElementById('telCelular').value.trim(),
+                telFijo: document.getElementById('telFijo').value.trim(),
+                email: document.getElementById('email').value.trim(),
+                direccion: document.getElementById('direccion').value.trim(),
+                sector: document.getElementById('sector').value,
+                ciudad: document.getElementById('ciudad').value.trim(),
+                provincia: document.getElementById('provincia').value,
+                referenciaDomicilio: document.getElementById('referenciaDomicilio').value,
+                contactoNombre: document.getElementById('contactoNombre').value.trim(),
+                contactoRelacion: document.getElementById('contactoRelacion').value,
+                contactoTel: document.getElementById('contactoTel').value.trim(),
+                contactoDireccion: document.getElementById('contactoDireccion').value,
+                alergias: document.getElementById('alergias').value,
+                medicamentos: document.getElementById('medicamentos').value,
+                antPersonales: document.getElementById('antPersonales').value,
+                antFamiliares: document.getElementById('antFamiliares').value,
+                habitos: document.getElementById('habitos').value,
+                obsAdicionales: document.getElementById('obsAdicionales').value,
+                peso: document.getElementById('peso').value,
+                altura: document.getElementById('altura').value,
+                imc: document.getElementById('imc').value,
+                clasificacionIMC: document.getElementById('clasificacionIMC').value,
+                seguro: document.getElementById('tieneSeguros').checked ? document.getElementById('tipoSeguro').value : '',
+                nroSeguro: document.getElementById('tieneSeguros').checked ? document.getElementById('nroSeguro').value : '',
+                tipoAfiliacion: document.getElementById('tieneSeguros').checked ? document.getElementById('tipoAfiliacion').value : '',
+                empresa: document.getElementById('tieneSeguros').checked ? document.getElementById('empresa').value : '',
+                fechaRegistro: new Date().toISOString().split('T')[0],
+                activo: true
+            };
+
+            var lista = storage.get('pacientes') || [];
+
+            if (modo === 'editar') {
+                var idx = lista.findIndex(function(p) { return p.id === cedula; });
+                if (idx > -1) {
+                    paciente.fechaRegistro = lista[idx].fechaRegistro;
+                    lista[idx] = paciente;
+                    toast.success('Paciente actualizado correctamente.');
+                } else {
+                    lista.push(paciente);
+                    toast.success('Paciente registrado exitosamente.');
+                }
+            } else {
+                var existe = lista.find(function(p) { return p.id === cedula; });
+                if (existe) {
+                    toast.error('Ya existe un paciente registrado con esa cédula.');
+                    document.getElementById('cedula').classList.add('error');
+                    return;
+                }
+                lista.push(paciente);
+                toast.success('Paciente registrado exitosamente.');
+            }
+
+            storage.set('pacientes', lista);
+            volverLista();
+        });
+    });
+
+    function validarFormulario() {
+        var errores = [];
+        function check(cond, campo, errId, msg) {
+            validadores.marcarCampo(campo, cond);
+            validadores.mostrarError(errId, !cond, msg);
+            if (!cond) errores.push(msg);
+        }
+        var modoActual = document.getElementById('modoEdicion').value;
+        if (modoActual !== 'editar') {
+            check(validadores.validarCedulaEcuador(document.getElementById('cedula').value), 'cedula', 'err-cedula', 'Cédula inválida.');
+        } else {
+            validadores.marcarCampo('cedula', true);
+        }
+        check(validadores.validarNombre(document.getElementById('nombres').value), 'nombres', 'err-nombres', 'Nombres inválidos.');
+        check(validadores.validarNombre(document.getElementById('apellidos').value), 'apellidos', 'err-apellidos', 'Apellidos inválidos.');
+        check(validadores.validarFechaNacimiento(document.getElementById('fechaNacimiento').value), 'fechaNacimiento', 'err-fechaNacimiento', 'Fecha de nacimiento inválida.');
+        check(!!document.getElementById('genero').value, 'genero', 'err-genero', 'Seleccione el género.');
+        check(!!document.getElementById('estadoCivil').value, 'estadoCivil', 'err-estadoCivil', 'Seleccione el estado civil.');
+        check(!!document.getElementById('tipoSangre').value, 'tipoSangre', 'err-tipoSangre', 'Seleccione el tipo de sangre.');
+        check(validadores.validarTelefono(document.getElementById('telCelular').value), 'telCelular', 'err-telCelular', 'Celular inválido.');
+        check(validadores.validarEmail(document.getElementById('email').value), 'email', 'err-email', 'Correo inválido.');
+        check(!!document.getElementById('provincia').value, 'provincia', 'err-provincia', 'Seleccione la provincia.');
+        check(document.getElementById('ciudad').value.trim().length >= 2, 'ciudad', 'err-ciudad', 'Ingrese la ciudad.');
+        check(document.getElementById('direccion').value.trim().length >= 5, 'direccion', 'err-direccion', 'Ingrese la dirección.');
+        check(validadores.validarNombre(document.getElementById('contactoNombre').value), 'contactoNombre', 'err-contactoNombre', 'Nombre del contacto inválido.');
+        check(!!document.getElementById('contactoRelacion').value, 'contactoRelacion', 'err-contactoRelacion', 'Seleccione la relación.');
+        check(document.getElementById('contactoTel').value.length >= 7, 'contactoTel', 'err-contactoTel', 'Ingrese el teléfono del contacto.');
+        if (errores.length > 0) {
+            toast.error('Corrija los campos marcados en rojo antes de guardar.');
+            document.querySelector('.form-control.error').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            return false;
+        }
+        return true;
+    }
+
+    window.editarPacienteForm = function(id) {
+        var lista = storage.get('pacientes') || [];
+        var p = lista.find(function(x) { return x.id === id; });
+        if (!p) return;
+
+        abrirFormulario('editar');
+        document.getElementById('tituloFormulario').textContent = 'Editar Paciente';
+        document.getElementById('btnGuardar').textContent = 'Actualizar Paciente';
+        document.getElementById('modoEdicion').value = 'editar';
+
+        var campoCedula = document.getElementById('cedula');
+        campoCedula.setAttribute('readonly', 'readonly');
+        campoCedula.style.background = 'var(--bg-secondary, #f8f9fa)';
+        campoCedula.title = 'La cédula no puede modificarse en edición';
+
+        var campos = ['cedula','nroHistoria','nombres','apellidos','fechaNacimiento','genero','tipoSangre',
+            'estadoCivil','ocupacion','nacionalidad','etnia','instruccion','lugarNacimiento',
+            'telCelular','telFijo','email','direccion','sector','ciudad','provincia','referenciaDomicilio',
+            'contactoNombre','contactoRelacion','contactoTel','contactoDireccion',
+            'alergias','medicamentos','antPersonales','antFamiliares','habitos','obsAdicionales',
+            'peso','altura','imc','clasificacionIMC','nroSeguro','tipoAfiliacion','empresa'];
+
+        campos.forEach(function(campo) {
+            var el = document.getElementById(campo);
+            if (el && p[campo] !== undefined) el.value = p[campo];
+        });
+
+        document.getElementById('edad').value = p.edad || '';
+        validadores.marcarCampo('cedula', true);
+        validadores.mostrarError('err-cedula', false);
+
+        if (p.seguro) {
+            document.getElementById('tieneSeguros').checked = true;
+            document.getElementById('camposSeguros').style.display = 'grid';
+            document.getElementById('tipoSeguro').value = p.seguro;
+        }
+    };
+    </script>
+</body>
+</html>

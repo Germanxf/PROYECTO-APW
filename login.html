@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Iniciar Sesión — Policlínico ULEAM</title>
+    <link rel="stylesheet" href="shared/css/variables.css">
+    <link rel="stylesheet" href="shared/css/global.css">
+    <link rel="stylesheet" href="shared/css/login.css">
+    <style>
+        .input-wrapper { position: relative; }
+
+        .input-wrapper .valid-icon,
+        .input-wrapper .invalid-icon {
+            position: absolute;
+            right: 40px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 0.8rem;
+            font-weight: 700;
+            display: none;
+            pointer-events: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            line-height: 18px;
+            text-align: center;
+        }
+        .input-wrapper.has-pass-btn .valid-icon,
+        .input-wrapper.has-pass-btn .invalid-icon { right: 44px; }
+
+        .valid-icon   { background: #22c55e; color: #fff; }
+        .invalid-icon { background: #ef4444; color: #fff; }
+
+        .form-control.valid ~ .valid-icon   { display: block; }
+        .form-control.error ~ .invalid-icon { display: block; }
+
+        /* Strength bar */
+        .strength-bar-wrap { margin-top: 6px; display: none; }
+        .strength-bar-wrap.visible { display: block; }
+        .strength-bar-track {
+            height: 4px; border-radius: 2px;
+            background: #e5e7eb; overflow: hidden;
+        }
+        .strength-bar-fill {
+            height: 100%; width: 0%;
+            border-radius: 2px;
+            transition: width .3s ease, background .3s ease;
+        }
+        .strength-label {
+            font-size: 0.72rem;
+            margin-top: 3px;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        @keyframes shake {
+            0%,100% { transform: translateX(0); }
+            20%      { transform: translateX(-8px); }
+            40%      { transform: translateX(8px); }
+            60%      { transform: translateX(-5px); }
+            80%      { transform: translateX(5px); }
+        }
+        .shake { animation: shake .4s ease; }
+
+        .btn-login { position: relative; overflow: hidden; }
+        .btn-login .btn-text   { transition: opacity .2s; }
+        .btn-login .btn-loader {
+            position: absolute; inset: 0;
+            display: flex; align-items: center; justify-content: center;
+            opacity: 0; transition: opacity .2s;
+            font-size: 0.9rem; letter-spacing: .05em;
+        }
+        .btn-login.loading .btn-text   { opacity: 0; }
+        .btn-login.loading .btn-loader { opacity: 1; }
+
+        /* Botón ver contraseña */
+        .btn-ver-pass {
+            position: absolute;
+            right: 8px; top: 50%;
+            transform: translateY(-50%);
+            background: none; border: none;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 4px;
+            display: flex; align-items: center;
+        }
+        .btn-ver-pass svg { width: 18px; height: 18px; }
+
+        /* Chips de usuarios */
+        .user-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+        .user-chip {
+            font-size: 0.76rem;
+            padding: 4px 12px;
+            border-radius: 20px;
+            background: #f3f4f6;
+            border: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: all .15s;
+            color: #374151;
+            display: flex; align-items: center; gap: 6px;
+        }
+        .user-chip:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+        .chip-icon {
+            width: 16px; height: 16px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.65rem; font-weight: 700;
+        }
+
+        /* Logo branding */
+        .brand-logo-svg {
+            width: 64px; height: 64px;
+            background: rgba(255,255,255,0.15);
+            border-radius: 16px;
+            display: flex; align-items: center; justify-content: center;
+            margin: 0 auto 16px;
+        }
+        .brand-logo-svg svg { width: 36px; height: 36px; }
+
+        /* Feature list iconos */
+        .ficon-wrap {
+            width: 20px; height: 20px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+            display: inline-flex; align-items: center; justify-content: center;
+            flex-shrink: 0;
+        }
+        .ficon-wrap svg { width: 11px; height: 11px; }
+
+        #mensajeError {
+            display: none;
+            padding: 10px 14px;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: 8px;
+            color: #dc2626;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+        }
+        #mensajeExito {
+            display: none;
+            padding: 10px 14px;
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 8px;
+            color: #16a34a;
+            font-size: 0.85rem;
+            margin-bottom: 16px;
+            text-align: center;
+        }
+    </style>
+</head>
+<body class="login-body">
+    <div class="login-container">
+        <div class="login-branding">
+            <div class="brand-logo-svg">
+                <!-- Cruz médica SVG -->
+                <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect x="13" y="4" width="10" height="28" rx="3" fill="white"/>
+                    <rect x="4" y="13" width="28" height="10" rx="3" fill="white"/>
+                </svg>
+            </div>
+            <h1>Policlínico ULEAM</h1>
+            <p class="uni-name">Universidad Laica Eloy Alfaro de Manabí</p>
+            <ul class="feature-list">
+                <li>
+                    <span class="ficon ficon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    </span>
+                    Registro completo de pacientes
+                </li>
+                <li>
+                    <span class="ficon ficon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                    </span>
+                    Control y agenda de citas médicas
+                </li>
+                <li>
+                    <span class="ficon ficon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+                    </span>
+                    Historias clínicas digitales
+                </li>
+                <li>
+                    <span class="ficon ficon-wrap">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                    </span>
+                    Reportes y estadísticas en tiempo real
+                </li>
+            </ul>
+            <div class="branding-footer">© 2026 ULEAM — Sistema Médico Profesional v2.0</div>
+        </div>
+
+        <div class="login-form-box">
+            <h2>Iniciar sesión</h2>
+            <p class="login-subtitle">Ingrese sus credenciales institucionales para continuar</p>
+
+            <div id="mensajeError"></div>
+            <div id="mensajeExito">Credenciales correctas. Ingresando al sistema…</div>
+
+            <form id="formLogin" novalidate autocomplete="on">
+
+                <!-- Usuario -->
+                <div class="form-group">
+                    <label for="inputUsuario">Usuario</label>
+                    <div class="input-wrapper">
+                        <input type="text" id="inputUsuario" class="form-control"
+                               placeholder="Ingrese su usuario"
+                               autocomplete="username"
+                               maxlength="40">
+                        <span class="valid-icon">&#10003;</span>
+                        <span class="invalid-icon">&#10005;</span>
+                    </div>
+                    <span class="error-msg" id="errUsuario">El usuario debe tener al menos 3 caracteres.</span>
+                </div>
+
+                <!-- Contraseña -->
+                <div class="form-group">
+                    <label for="inputPassword">Contraseña</label>
+                    <div class="input-wrapper has-pass-btn">
+                        <input type="password" id="inputPassword" class="form-control"
+                               placeholder="Ingrese su contraseña"
+                               autocomplete="current-password"
+                               maxlength="60">
+                        <span class="valid-icon">&#10003;</span>
+                        <span class="invalid-icon">&#10005;</span>
+                        <button type="button" id="btnVerPass" class="btn-ver-pass" title="Mostrar / ocultar contraseña">
+                            <!-- Ojo SVG -->
+                            <svg id="iconoOjoVer" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                            <svg id="iconoOjoOcultar" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+                        </button>
+                    </div>
+                    <span class="error-msg" id="errPassword">La contraseña debe tener al menos 6 caracteres.</span>
+                    <div class="strength-bar-wrap" id="strengthWrap">
+                        <div class="strength-bar-track"><div class="strength-bar-fill" id="strengthFill"></div></div>
+                        <div class="strength-label" id="strengthLabel">—</div>
+                    </div>
+                </div>
+
+                <div class="checkbox-group">
+                    <input type="checkbox" id="recordar">
+                    <label for="recordar">Recordar mi usuario</label>
+                </div>
+
+                <button type="submit" class="btn btn-login" id="btnIngresar"
+                        style="width:100%;padding:12px;font-size:1rem;justify-content:center;">
+                    <span class="btn-text">Ingresar al sistema</span>
+                    <span class="btn-loader">Verificando…</span>
+                </button>
+            </form>
+
+            <div class="credentials-hint" style="margin-top:16px;">
+                <strong>Acceso demo — haga clic para autocompletar:</strong>
+                <div class="user-chips">
+                    <span class="user-chip" onclick="autoFill('admin','admin123')" title="Administrador">
+                        <span class="chip-icon" style="background:#e61937;color:#fff;">A</span>
+                        admin
+                    </span>
+                    <span class="user-chip" onclick="autoFill('medico','medico123')" title="Dr. Ramírez">
+                        <span class="chip-icon" style="background:#3b82f6;color:#fff;">M</span>
+                        medico
+                    </span>
+                    <span class="user-chip" onclick="autoFill('enfermeria','enfermeria123')" title="Enf. Torres">
+                        <span class="chip-icon" style="background:#22c55e;color:#fff;">E</span>
+                        enfermeria
+                    </span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="shared/js/storage.js"></script>
+    <script>
+    const USUARIOS = [
+        { usuario: 'admin',      password: 'admin123',      rol: 'Administrador', nombre: 'Administrador' },
+        { usuario: 'medico',     password: 'medico123',     rol: 'Médico',        nombre: 'Dr. Ramírez'   },
+        { usuario: 'enfermeria', password: 'enfermeria123', rol: 'Enfermería',    nombre: 'Enf. Torres'   }
+    ];
+
+    function autoFill(user, pass) {
+        document.getElementById('inputUsuario').value  = user;
+        document.getElementById('inputPassword').value = pass;
+        validarCampoUsuario();
+        validarCampoPassword();
+        document.getElementById('inputUsuario').focus();
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        if (sessionStorage.getItem('uleam_session')) {
+            window.location.replace('index.html');
+            return;
+        }
+
+        var lastUser = localStorage.getItem('uleam_last_user');
+        if (lastUser) {
+            document.getElementById('inputUsuario').value = lastUser;
+            document.getElementById('recordar').checked   = true;
+            validarCampoUsuario();
+        }
+
+        // Toggle contraseña
+        document.getElementById('btnVerPass').addEventListener('click', function() {
+            var input = document.getElementById('inputPassword');
+            var esPass = input.type === 'password';
+            input.type = esPass ? 'text' : 'password';
+            document.getElementById('iconoOjoVer').style.display     = esPass ? 'none' : 'block';
+            document.getElementById('iconoOjoOcultar').style.display = esPass ? 'block' : 'none';
+        });
+
+        document.getElementById('inputUsuario').addEventListener('input', validarCampoUsuario);
+        document.getElementById('inputUsuario').addEventListener('blur',  validarCampoUsuario);
+        document.getElementById('inputPassword').addEventListener('input', function() {
+            validarCampoPassword();
+            mostrarStrength(this.value);
+        });
+        document.getElementById('inputPassword').addEventListener('blur', validarCampoPassword);
+
+        document.getElementById('formLogin').addEventListener('submit', function(e) {
+            e.preventDefault();
+            var uOk = validarCampoUsuario();
+            var pOk = validarCampoPassword();
+            if (!uOk || !pOk) return;
+
+            var usuario  = document.getElementById('inputUsuario').value.trim();
+            var password = document.getElementById('inputPassword').value;
+
+            ocultarError();
+            setLoading(true);
+
+            setTimeout(function() {
+                var found = USUARIOS.find(function(u) {
+                    return u.usuario === usuario && u.password === password;
+                });
+                setLoading(false);
+
+                if (!found) {
+                    mostrarError('Usuario o contraseña incorrectos. Verifique sus credenciales.');
+                    document.getElementById('inputPassword').classList.add('error');
+                    document.getElementById('inputPassword').classList.remove('valid');
+                    var box = document.querySelector('.login-form-box');
+                    box.classList.remove('shake');
+                    void box.offsetWidth;
+                    box.classList.add('shake');
+                    document.getElementById('inputPassword').value = '';
+                    mostrarStrength('');
+                    document.getElementById('inputPassword').focus();
+                    return;
+                }
+
+                document.getElementById('mensajeExito').style.display = 'block';
+                sessionStorage.setItem('uleam_session', JSON.stringify({
+                    user: found.usuario, role: found.rol,
+                    nombre: found.nombre, loginTime: Date.now()
+                }));
+
+                if (document.getElementById('recordar').checked) {
+                    localStorage.setItem('uleam_last_user', usuario);
+                } else {
+                    localStorage.removeItem('uleam_last_user');
+                }
+
+                setTimeout(function() { window.location.replace('index.html'); }, 800);
+            }, 600);
+        });
+    });
+
+    function validarCampoUsuario() {
+        var el  = document.getElementById('inputUsuario');
+        var val = el.value.trim();
+        var ok  = val.length >= 3;
+        el.classList.toggle('valid', ok && val.length > 0);
+        el.classList.toggle('error', !ok && val.length > 0);
+        document.getElementById('errUsuario').style.display = (!ok && val.length > 0) ? 'block' : 'none';
+        return ok;
+    }
+
+    function validarCampoPassword() {
+        var el  = document.getElementById('inputPassword');
+        var val = el.value;
+        var ok  = val.length >= 6;
+        el.classList.toggle('valid', ok);
+        el.classList.toggle('error', !ok && val.length > 0);
+        document.getElementById('errPassword').style.display = (!ok && val.length > 0) ? 'block' : 'none';
+        return ok;
+    }
+
+    function mostrarStrength(val) {
+        var wrap  = document.getElementById('strengthWrap');
+        var fill  = document.getElementById('strengthFill');
+        var label = document.getElementById('strengthLabel');
+        if (!val) { wrap.classList.remove('visible'); return; }
+        wrap.classList.add('visible');
+
+        var score = 0;
+        if (val.length >= 6)  score++;
+        if (val.length >= 10) score++;
+        if (/[0-9]/.test(val) && /[a-zA-Z]/.test(val)) score++;
+        if (/[^a-zA-Z0-9]/.test(val)) score++;
+
+        var configs = [
+            { pct: '25%',  color: '#ef4444', txt: 'Muy débil' },
+            { pct: '50%',  color: '#f97316', txt: 'Débil'     },
+            { pct: '75%',  color: '#eab308', txt: 'Moderada'  },
+            { pct: '100%', color: '#22c55e', txt: 'Fuerte'    }
+        ];
+        var cfg = configs[Math.max(0, score - 1)];
+        fill.style.width      = cfg.pct;
+        fill.style.background = cfg.color;
+        label.textContent     = 'Contraseña ' + cfg.txt;
+        label.style.color     = cfg.color;
+    }
+
+    function mostrarError(msg) {
+        var el = document.getElementById('mensajeError');
+        el.textContent   = msg;
+        el.style.display = 'block';
+    }
+    function ocultarError() {
+        document.getElementById('mensajeError').style.display = 'none';
+    }
+    function setLoading(on) {
+        var btn = document.getElementById('btnIngresar');
+        btn.classList.toggle('loading', on);
+        btn.disabled = on;
+    }
+    </script>
+</body>
+</html>

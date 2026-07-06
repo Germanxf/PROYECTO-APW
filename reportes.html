@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reportes — Policlínico ULEAM</title>
+    <link rel="stylesheet" href="shared/css/variables.css">
+    <link rel="stylesheet" href="shared/css/global.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">+</div>
+            <div class="logo-text">Policlínico<small>ULEAM</small></div>
+        </div>
+        <div class="menu-section-title">Módulos</div>
+        <a href="index.html"     class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Pacientes</a>
+        <a href="historial.html" class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span> Historial Clínico</a>
+        <a href="citas.html"     class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> Citas Médicas</a>
+        <a href="reportes.html"  class="menu-item active"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Reportes</a>
+        <div class="sidebar-footer">© 2026 ULEAM v2.0</div>
+    </nav>
+
+    <main class="main-content" id="app">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Dashboard de Reportes</div>
+                <div class="topbar-subtitle">Estadísticas generales del Policlínico ULEAM</div>
+            </div>
+            <div class="topbar-right">
+                <div class="user-badge">
+                    <div class="user-avatar" id="topbarIniciales">AD</div>
+                    <div>
+                        <div style="font-weight:600;font-size:0.85rem;" id="topbarNombre">Administrador</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);" id="topbarRol">Administrador</div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="auth.logout()">Salir</button>
+            </div>
+        </header>
+
+        <div class="content-area" id="reportesContenido">
+
+            <!-- Tarjetas de resumen -->
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:24px;">
+                <div class="card" style="text-align:center;padding:24px 16px;">
+                    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:4px;">Pacientes Registrados</p>
+                    <h3 id="totalPacientes" style="font-size:2.4rem;color:var(--primary);margin:0;">0</h3>
+                </div>
+                <div class="card" style="text-align:center;padding:24px 16px;">
+                    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:4px;">Citas Generadas</p>
+                    <h3 id="totalCitas" style="font-size:2.4rem;color:var(--primary);margin:0;">0</h3>
+                </div>
+                <div class="card" style="text-align:center;padding:24px 16px;">
+                    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:4px;">Consultas Realizadas</p>
+                    <h3 id="totalConsultas" style="font-size:2.4rem;color:var(--primary);margin:0;">0</h3>
+                </div>
+                <div class="card" style="text-align:center;padding:24px 16px;">
+                    <p style="color:var(--text-muted);font-size:0.85rem;margin-bottom:4px;">Citas Confirmadas</p>
+                    <h3 id="totalConfirmadas" style="font-size:2.4rem;color:#22c55e;margin:0;">0</h3>
+                </div>
+            </div>
+
+            <!-- Gráficos fila 1 -->
+            <div class="form-grid-2" style="margin-bottom:24px;">
+                <div class="card">
+                    <div class="card-header"><strong>Estado de Citas Médicas</strong></div>
+                    <canvas id="graficoDona" style="max-height:260px;"></canvas>
+                </div>
+                <div class="card">
+                    <div class="card-header"><strong>Distribución por Tipo de Sangre</strong></div>
+                    <canvas id="graficoSangre" style="max-height:260px;"></canvas>
+                </div>
+            </div>
+
+            <!-- Gráficos fila 2 -->
+            <div class="form-grid-2" style="margin-bottom:24px;">
+                <div class="card">
+                    <div class="card-header"><strong>Pacientes por Género</strong></div>
+                    <canvas id="graficoGenero" style="max-height:260px;"></canvas>
+                </div>
+                <div class="card">
+                    <div class="card-header"><strong>Consultas por Doctor</strong></div>
+                    <canvas id="graficoBarras" style="max-height:260px;"></canvas>
+                </div>
+            </div>
+
+            <!-- Tabla de últimos pacientes -->
+            <div class="card" style="margin-bottom:24px;">
+                <div class="card-header"><strong>Últimos Pacientes Registrados</strong></div>
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Cédula</th>
+                                <th>Nombre completo</th>
+                                <th>Edad</th>
+                                <th>Género</th>
+                                <th>Tipo sangre</th>
+                                <th>Diagnóstico reciente</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tablaUltimosPacientes"></tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <script src="shared/js/storage.js"></script>
+    <script src="shared/js/auth.js"></script>
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+
+        // Verificar permiso para ver reportes
+        if (!auth.can('reportes_ver')) {
+            document.getElementById('reportesContenido').innerHTML =
+                '<div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:80vh;gap:16px;">' +
+                '<h2 style="color:var(--text-primary)">Acceso restringido</h2>' +
+                '<p style="color:var(--text-muted)">Tu rol (<strong>' + auth.getRol() + '</strong>) no tiene permiso para ver reportes.</p>' +
+                '<a href="index.html" class="btn">Volver al inicio</a>' +
+                '</div>';
+            return;
+        }
+
+        var pacientes = storage.get('pacientes')  || [];
+        var citas     = storage.get('citas')      || [];
+        var consultas = storage.get('consultas')  || [];
+
+        // ── Contadores ──
+        document.getElementById('totalPacientes').textContent  = pacientes.length;
+        document.getElementById('totalCitas').textContent      = citas.length;
+        document.getElementById('totalConsultas').textContent  = consultas.length;
+        document.getElementById('totalConfirmadas').textContent = citas.filter(function(c) { return c.estado === 'confirmada'; }).length;
+
+        // ── Gráfico dona: estado de citas ──
+        var pendiente = 0, confirmada = 0, cancelada = 0, completada = 0;
+        citas.forEach(function(c) {
+            if      (c.estado === 'pendiente')  pendiente++;
+            else if (c.estado === 'confirmada') confirmada++;
+            else if (c.estado === 'cancelada')  cancelada++;
+            else if (c.estado === 'completada') completada++;
+        });
+        new Chart(document.getElementById('graficoDona'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Pendientes', 'Confirmadas', 'Completadas', 'Canceladas'],
+                datasets: [{ data: [pendiente, confirmada, completada, cancelada],
+                             backgroundColor: ['#fbbf24','#22c55e','#3b82f6','#ef4444'] }]
+            },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // ── Gráfico tipo de sangre ──
+        var conteoSangre = {};
+        pacientes.forEach(function(p) {
+            var s = p.tipoSangre || 'Desconocido';
+            conteoSangre[s] = (conteoSangre[s] || 0) + 1;
+        });
+        new Chart(document.getElementById('graficoSangre'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(conteoSangre),
+                datasets: [{ label: 'Pacientes', data: Object.values(conteoSangre), backgroundColor: '#3b82f6' }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+
+        // ── Gráfico género ──
+        var conteoGenero = {};
+        pacientes.forEach(function(p) {
+            var g = p.genero || 'No especificado';
+            conteoGenero[g] = (conteoGenero[g] || 0) + 1;
+        });
+        new Chart(document.getElementById('graficoGenero'), {
+            type: 'pie',
+            data: {
+                labels: Object.keys(conteoGenero),
+                datasets: [{ data: Object.values(conteoGenero), backgroundColor: ['#6366f1','#ec4899','#a3e635'] }]
+            },
+            options: { plugins: { legend: { position: 'bottom' } } }
+        });
+
+        // ── Gráfico consultas por doctor ──
+        var conteoDoctor = {};
+        consultas.forEach(function(c) {
+            var d = c.doctor || 'Sin asignar';
+            conteoDoctor[d] = (conteoDoctor[d] || 0) + 1;
+        });
+        new Chart(document.getElementById('graficoBarras'), {
+            type: 'bar',
+            data: {
+                labels: Object.keys(conteoDoctor),
+                datasets: [{ label: 'Consultas', data: Object.values(conteoDoctor), backgroundColor: '#e61937' }]
+            },
+            options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } } }
+        });
+
+        // ── Tabla últimos 5 pacientes ──
+        var ultimos = pacientes.slice(-5).reverse();
+        var tbody   = document.getElementById('tablaUltimosPacientes');
+        ultimos.forEach(function(p) {
+            var cons = consultas.find(function(c) { return c.idPaciente === p.id; });
+            var diag = cons ? cons.diagnostico : '—';
+            var tr   = document.createElement('tr');
+            tr.innerHTML =
+                '<td><strong>' + p.cedula + '</strong></td>' +
+                '<td>' + p.nombres + ' ' + p.apellidos + '</td>' +
+                '<td>' + (p.edad || '—') + '</td>' +
+                '<td>' + (p.genero || '—') + '</td>' +
+                '<td><span class="badge" style="background:#dbeafe;color:#1e3a8a;">' + (p.tipoSangre || '?') + '</span></td>' +
+                '<td>' + diag + '</td>';
+            tbody.appendChild(tr);
+        });
+    });
+    </script>
+</body>
+</html>

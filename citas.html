@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Citas Médicas — Policlínico ULEAM</title>
+    <link rel="stylesheet" href="shared/css/variables.css">
+    <link rel="stylesheet" href="shared/css/global.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">+</div>
+            <div class="logo-text">Policlínico<small>ULEAM</small></div>
+        </div>
+        <div class="menu-section-title">Módulos</div>
+        <a href="index.html"     class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Pacientes</a>
+        <a href="historial.html" class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span> Historial Clínico</a>
+        <a href="citas.html"     class="menu-item active"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> Citas Médicas</a>
+        <a href="reportes.html"  class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Reportes</a>
+        <div class="sidebar-footer">© 2026 ULEAM v2.0</div>
+    </nav>
+
+    <main class="main-content" id="app">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Citas Médicas</div>
+                <div class="topbar-subtitle">Agenda y seguimiento de citas</div>
+            </div>
+            <div class="topbar-right">
+                <div class="user-badge">
+                    <div class="user-avatar" id="topbarIniciales">AD</div>
+                    <div>
+                        <div style="font-weight:600;font-size:0.85rem;" id="topbarNombre">Administrador</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);" id="topbarRol">Administrador</div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="auth.logout()">Salir</button>
+            </div>
+        </header>
+
+        <div class="content-area">
+            <div class="page-header">
+                <h2>Gestión de Citas Médicas</h2>
+                <button class="btn" data-permiso="citas_crear" onclick="abrirModalCita()">+ Agendar Nueva Cita</button>
+            </div>
+
+            <!-- Filtros rápidos -->
+            <div class="card" style="padding:14px 20px;">
+                <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;">
+                    <div class="search-bar" style="flex:1;min-width:200px;">
+                        <input type="text" v-model="busqueda" class="form-control" placeholder="Buscar por paciente, doctor, cédula...">
+                    </div>
+                    <select v-model="filtEstado" class="form-control" style="width:160px;">
+                        <option value="">Todos los estados</option>
+                        <option value="pendiente">Pendiente</option>
+                        <option value="confirmada">Confirmada</option>
+                        <option value="completada">Completada</option>
+                        <option value="cancelada">Cancelada</option>
+                    </select>
+                    <select v-model="filtDoctor" class="form-control" style="width:180px;">
+                        <option value="">Todos los médicos</option>
+                        <option>Dr. Ramírez</option>
+                        <option>Dra. Torres</option>
+                        <option>Dr. Salazar</option>
+                        <option>Dra. Mendoza</option>
+                    </select>
+                    <button class="btn btn-secondary btn-sm" @click="limpiarFiltros">Limpiar filtros</button>
+                    <span style="font-size:0.82rem;color:var(--text-muted);">{{ citasFiltradas.length }} cita(s)</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="table-responsive">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Paciente</th>
+                                <th>Cédula</th>
+                                <th>Doctor</th>
+                                <th>Especialidad</th>
+                                <th>Fecha</th>
+                                <th>Hora</th>
+                                <th>Motivo</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="c in citasFiltradas" :key="c.id">
+                                <td>{{ c.paciente }}</td>
+                                <td>{{ c.pacienteCedula || '—' }}</td>
+                                <td>{{ c.doctor }}</td>
+                                <td>{{ c.especialidad || '—' }}</td>
+                                <td>{{ c.fecha }}</td>
+                                <td>{{ c.hora }}</td>
+                                <td>{{ c.motivo || '—' }}</td>
+                                <td><span :class="'badge badge-' + c.estado">{{ c.estado }}</span></td>
+                                <td style="display:flex;gap:4px;flex-wrap:wrap;">
+                                    <template v-if="c.estado === 'pendiente'">
+                                        <button v-if="puedeCrearCita" class="btn btn-sm btn-success" @click="cambiarEstado(c.id,'confirmada')">Confirmar</button>
+                                        <button v-if="puedeCrearCita" class="btn btn-sm" style="background:#f59e0b;color:#fff;" @click="cambiarEstado(c.id,'completada')">Completar</button>
+                                        <button v-if="puedeCancelarCita" class="btn btn-sm btn-danger" @click="cambiarEstado(c.id,'cancelada')">Cancelar</button>
+                                    </template>
+                                    <template v-else-if="c.estado === 'confirmada'">
+                                        <button v-if="puedeCrearCita" class="btn btn-sm" style="background:#f59e0b;color:#fff;" @click="cambiarEstado(c.id,'completada')">Completar</button>
+                                        <button v-if="puedeCancelarCita" class="btn btn-sm btn-danger" @click="cambiarEstado(c.id,'cancelada')">Cancelar</button>
+                                    </template>
+                                    <button v-if="puedeCancelarCita" class="btn btn-sm btn-secondary" @click="eliminarCita(c.id)">Eliminar</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="empty-state" v-show="citasFiltradas.length === 0">
+                    <div class="empty-icon"></div>
+                    <p>No hay citas registradas.<br>Haga clic en <strong>+ Agendar Nueva Cita</strong>.</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal: Agendar cita -->
+    <div class="modal-overlay" id="modalCita">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h2>Agendar Nueva Cita</h2>
+                <button class="modal-close" onclick="cerrarModalCita()">×</button>
+            </div>
+            <form id="formCita" novalidate>
+                <div class="form-group">
+                    <label>Paciente <span class="req">*</span></label>
+                    <select id="citaPaciente" class="form-control" required>
+                        <option value="">Seleccione un paciente...</option>
+                    </select>
+                    <span class="error-msg" id="err-citaPaciente">Seleccione un paciente.</span>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Doctor <span class="req">*</span></label>
+                        <select id="citaDoctor" class="form-control" required>
+                            <option value="">Seleccione...</option>
+                            <option>Dr. Ramírez</option>
+                            <option>Dra. Torres</option>
+                            <option>Dr. Salazar</option>
+                            <option>Dra. Mendoza</option>
+                        </select>
+                        <span class="error-msg" id="err-citaDoctor">Seleccione un médico.</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Especialidad <span class="req">*</span></label>
+                        <select id="citaEspecialidad" class="form-control" required>
+                            <option value="">Seleccione...</option>
+                            <option>Medicina General</option>
+                            <option>Pediatría</option>
+                            <option>Ginecología</option>
+                            <option>Cardiología</option>
+                            <option>Dermatología</option>
+                            <option>Traumatología</option>
+                            <option>Odontología</option>
+                            <option>Psicología</option>
+                            <option>Nutrición</option>
+                        </select>
+                        <span class="error-msg" id="err-citaEspecialidad">Seleccione la especialidad.</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Fecha <span class="req">*</span></label>
+                        <input type="date" id="citaFecha" class="form-control" required>
+                        <span class="error-msg" id="err-citaFecha">Seleccione una fecha válida (no pasada).</span>
+                    </div>
+                    <div class="form-group">
+                        <label>Hora <span class="req">*</span></label>
+                        <input type="time" id="citaHora" class="form-control" min="08:00" max="18:00" required>
+                        <span class="help-text">Horario de atención: 08:00 — 18:00</span>
+                        <span class="error-msg" id="err-citaHora">Seleccione una hora en el horario de atención.</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Motivo de la consulta <span class="req">*</span></label>
+                    <input type="text" id="citaMotivo" class="form-control" placeholder="Breve descripción del motivo" required>
+                    <span class="error-msg" id="err-citaMotivo">Ingrese el motivo de la consulta.</span>
+                </div>
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="citaObs" class="form-control" rows="2" placeholder="Observaciones adicionales (opcional)"></textarea>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px;">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalCita()">Cancelar</button>
+                    <button type="submit" class="btn">Confirmar Cita</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="shared/js/storage.js"></script>
+    <script src="shared/js/auth.js"></script>
+    <script src="shared/js/helpers.js"></script>
+    <script>
+    const { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            const busqueda   = ref('');
+            const filtEstado = ref('');
+            const filtDoctor = ref('');
+            const listaCitas = ref([]);
+
+            const puedeCrearCita    = auth.can('citas_crear');
+            const puedeCancelarCita = auth.can('citas_cancelar');
+
+            const citasFiltradas = computed(() => {
+                const term = busqueda.value.toLowerCase().trim();
+                return listaCitas.value.filter(c => {
+                    const txt = (c.paciente + ' ' + c.doctor + ' ' + (c.motivo || '') + ' ' + (c.pacienteId || '')).toLowerCase();
+                    return txt.includes(term) &&
+                           (!filtEstado.value || c.estado === filtEstado.value) &&
+                           (!filtDoctor.value || c.doctor === filtDoctor.value);
+                });
+            });
+
+            function cargarCitas() {
+                listaCitas.value = storage.get('citas') || [];
+            }
+
+            function cambiarEstado(id, nuevoEstado) {
+                const lista = storage.get('citas') || [];
+                const idx = lista.findIndex(c => c.id === id);
+                if (idx > -1) {
+                    lista[idx].estado = nuevoEstado;
+                    storage.set('citas', lista);
+                    cargarCitas();
+                    toast.success('Estado actualizado a: ' + nuevoEstado);
+                }
+            }
+
+            function eliminarCita(id) {
+                if (!confirm('¿Eliminar esta cita médica permanentemente?')) return;
+                const lista = (storage.get('citas') || []).filter(c => c.id !== id);
+                storage.set('citas', lista);
+                cargarCitas();
+                toast.success('Cita eliminada.');
+            }
+
+            function limpiarFiltros() {
+                busqueda.value   = '';
+                filtEstado.value = '';
+                filtDoctor.value = '';
+            }
+
+            onMounted(() => {
+                cargarCitas();
+            });
+
+            // Exponer para que el modal pueda recargar tras guardar
+            window.vueRecargarCitas = cargarCitas;
+
+            return { busqueda, filtEstado, filtDoctor, citasFiltradas,
+                     puedeCrearCita, puedeCancelarCita,
+                     cambiarEstado, eliminarCita, limpiarFiltros };
+        }
+    }).mount('#app');
+
+    // ── Modal ────────────────────────────────────────────────
+    function cargarSelectPacientes() {
+        var select = document.getElementById('citaPaciente');
+        if (!select) return;
+        var pacientes = storage.get('pacientes') || [];
+        select.innerHTML = '<option value="">Seleccione un paciente...</option>';
+        pacientes.forEach(function(p) {
+            var opt = document.createElement('option');
+            opt.value       = p.id;
+            opt.textContent = p.nombres + ' ' + p.apellidos + ' — C.I. ' + p.cedula;
+            select.appendChild(opt);
+        });
+    }
+
+    window.abrirModalCita = function() {
+        cargarSelectPacientes();
+        document.getElementById('formCita').reset();
+        document.querySelectorAll('#formCita .form-control').forEach(function(el) {
+            el.classList.remove('error', 'valid');
+        });
+        document.querySelectorAll('#formCita .error-msg').forEach(function(el) {
+            el.style.display = 'none';
+        });
+        document.getElementById('modalCita').classList.add('active');
+    };
+
+    window.cerrarModalCita = function() {
+        document.getElementById('modalCita').classList.remove('active');
+    };
+
+    document.addEventListener('DOMContentLoaded', function() {
+        document.getElementById('formCita').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!validarFormCita()) return;
+
+            var selectPac = document.getElementById('citaPaciente');
+            var pacientes = storage.get('pacientes') || [];
+            var pacSeleccionado = pacientes.find(function(p) { return p.id === selectPac.value; });
+            var nuevaCita = {
+                id:             'cita_' + Date.now(),
+                pacienteId:     selectPac.value,
+                paciente:       pacSeleccionado ? (pacSeleccionado.nombres + ' ' + pacSeleccionado.apellidos) : selectPac.options[selectPac.selectedIndex].text,
+                pacienteCedula: pacSeleccionado ? pacSeleccionado.cedula : '',
+                doctor:      document.getElementById('citaDoctor').value,
+                especialidad:document.getElementById('citaEspecialidad').value,
+                fecha:       document.getElementById('citaFecha').value,
+                hora:        document.getElementById('citaHora').value,
+                motivo:      document.getElementById('citaMotivo').value,
+                obs:         document.getElementById('citaObs').value,
+                estado:      'pendiente',
+                creado:      new Date().toISOString().split('T')[0]
+            };
+
+            var lista = storage.get('citas') || [];
+            var conflicto = lista.some(function(c) {
+                return c.doctor === nuevaCita.doctor &&
+                       c.fecha  === nuevaCita.fecha  &&
+                       c.hora   === nuevaCita.hora   &&
+                       c.estado !== 'cancelada';
+            });
+            if (conflicto) {
+                toast.error('Conflicto de horario: el médico ya tiene una cita a esa hora.');
+                return;
+            }
+
+            lista.push(nuevaCita);
+            storage.set('citas', lista);
+            cerrarModalCita();
+            if (window.vueRecargarCitas) window.vueRecargarCitas();
+            toast.success('Cita agendada exitosamente.');
+        });
+    });
+
+    function validarFormCita() {
+        var ok = true;
+        function chk(cond, campo, err) {
+            var el   = document.getElementById(campo);
+            var erEl = document.getElementById(err);
+            if (el)   { el.classList.toggle('error', !cond); el.classList.toggle('valid', !!cond); }
+            if (erEl) { erEl.style.display = !cond ? 'block' : 'none'; }
+            if (!cond) ok = false;
+        }
+        chk(!!document.getElementById('citaPaciente').value,    'citaPaciente',    'err-citaPaciente');
+        chk(!!document.getElementById('citaDoctor').value,      'citaDoctor',      'err-citaDoctor');
+        chk(!!document.getElementById('citaEspecialidad').value,'citaEspecialidad','err-citaEspecialidad');
+        var fecha   = document.getElementById('citaFecha').value;
+        var fechaOk = fecha && new Date(fecha + 'T00:00:00') >= new Date(new Date().toDateString());
+        chk(fechaOk, 'citaFecha', 'err-citaFecha');
+        var hora = document.getElementById('citaHora').value;
+        chk(hora && hora >= '08:00' && hora <= '18:00', 'citaHora', 'err-citaHora');
+        chk(document.getElementById('citaMotivo').value.trim().length >= 3, 'citaMotivo', 'err-citaMotivo');
+        if (!ok) toast.error('Complete los campos requeridos correctamente.');
+        return ok;
+    }
+    </script>
+</body>
+</html>

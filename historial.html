@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historial Clínico — Policlínico ULEAM</title>
+    <link rel="stylesheet" href="shared/css/variables.css">
+    <link rel="stylesheet" href="shared/css/global.css">
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+</head>
+<body>
+    <nav class="sidebar">
+        <div class="sidebar-logo">
+            <div class="logo-icon">+</div>
+            <div class="logo-text">Policlínico<small>ULEAM</small></div>
+        </div>
+        <div class="menu-section-title">Módulos</div>
+        <a href="index.html"     class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span> Pacientes</a>
+        <a href="historial.html" class="menu-item active"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg></span> Historial Clínico</a>
+        <a href="citas.html"     class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></span> Citas Médicas</a>
+        <a href="reportes.html"  class="menu-item"><span class="icon"><svg style="width:16px;height:16px;flex-shrink:0;" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Reportes</a>
+        <div class="sidebar-footer">© 2026 ULEAM v2.0</div>
+    </nav>
+
+    <main class="main-content" id="app">
+        <header class="topbar">
+            <div>
+                <div class="topbar-title">Historial Clínico</div>
+                <div class="topbar-subtitle">Consultas médicas y evolución del paciente</div>
+            </div>
+            <div class="topbar-right">
+                <div class="user-badge">
+                    <div class="user-avatar" id="topbarIniciales">AD</div>
+                    <div>
+                        <div style="font-weight:600;font-size:0.85rem;" id="topbarNombre">Administrador</div>
+                        <div style="font-size:0.72rem;color:var(--text-muted);" id="topbarRol">Administrador</div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary btn-sm" onclick="auth.logout()">Salir</button>
+            </div>
+        </header>
+
+        <div class="content-area">
+
+            <!-- Vista: Selector de paciente -->
+            <div id="vistaSelectorPaciente">
+                <div class="page-header">
+                    <h2>Historial Clínico</h2>
+                </div>
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Seleccione un paciente</h3>
+                        <div class="search-bar" style="max-width:340px;">
+                            <input type="text" id="busquedaHistorial" v-model="busquedaH" class="form-control" placeholder="Buscar por nombre o cédula...">
+                        </div>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th>Cédula</th>
+                                    <th>Paciente</th>
+                                    <th>Edad / Género</th>
+                                    <th>Teléfono</th>
+                                    <th>No. consultas</th>
+                                    <th>Acción</th>
+                                </tr>
+                            </thead>
+                            <tbody id="listaPacientesHistorial">
+                                <tr v-for="p in pacientesFiltradosH" :key="p.id">
+                                    <td><strong>{{ p.cedula }}</strong></td>
+                                    <td>{{ p.nombres }} {{ p.apellidos }}</td>
+                                    <td>{{ p.edad || '—' }} / {{ p.genero || '—' }}</td>
+                                    <td>{{ p.telCelular || '—' }}</td>
+                                    <td><span class="badge" style="background:#dbeafe;color:#1e3a8a;">{{ contarConsultas(p.id) }} consulta(s)</span></td>
+                                    <td><button class="btn btn-secondary" @click="verHistorialVue(p.id)">Ver historial</button></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div id="sinPacientesHist" class="empty-state" v-show="pacientesFiltradosH.length === 0">
+                        <div class="empty-icon"></div>
+                        <p>No hay pacientes registrados.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vista: Detalle del historial -->
+            <div id="vistaHistorialDetalle" style="display:none;">
+                <!-- Encabezado del paciente -->
+                <div class="patient-header">
+                    <div class="pat-avatar" id="patAvatar">AB</div>
+                    <div style="flex:1;">
+                        <h2 id="nombrePacienteLabel">—</h2>
+                        <div class="patient-meta">
+                            <span>C.I.: <strong id="cedulaPacienteLabel"></strong></span>
+                            <span>Edad: <strong id="edadPacienteLabel"></strong></span>
+                            <span><strong id="sangrePacienteLabel"></strong></span>
+                            <span>Alergias: <strong id="alergiasPacienteLabel"></strong></span>
+                        </div>
+                        <div class="patient-meta" style="margin-top:4px;">
+                            <span>Tel.: <strong id="telPacienteLabel"></strong></span>
+                            <span>Ciudad: <strong id="ciudadPacienteLabel"></strong></span>
+                        </div>
+                    </div>
+                    <div>
+                        <button class="btn btn-secondary" onclick="volverSelector()" style="background:rgba(255,255,255,0.2);color:#fff;border:1px solid rgba(255,255,255,0.3);">Cambiar paciente</button>
+                    </div>
+                </div>
+
+                <!-- Tabs -->
+                <div class="tabs">
+                    <button class="tab-btn active" onclick="cambiarTab('consultas',this)">Consultas médicas</button>
+                    <button class="tab-btn" onclick="cambiarTab('datosGenerales',this)">Datos del paciente</button>
+                    <button class="tab-btn" onclick="cambiarTab('antecedentes',this)">Antecedentes</button>
+                </div>
+
+                <!-- Tab: Consultas -->
+                <div id="tab-consultas" class="tab-pane active">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;">
+                        <h3>Consultas registradas (<span id="numConsultas">0</span>)</h3>
+                        <button class="btn" data-permiso="historial_crear" onclick="abrirModalConsulta()">+ Nueva Consulta</button>
+                    </div>
+                    <div id="contenedorConsultas">
+                        <div class="empty-state">
+                            <div class="empty-icon"></div>
+                            <p>No hay consultas registradas para este paciente.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab: Datos generales -->
+                <div id="tab-datosGenerales" class="tab-pane">
+                    <div class="card">
+                        <div id="datosPacienteDetalle"></div>
+                    </div>
+                </div>
+
+                <!-- Tab: Antecedentes -->
+                <div id="tab-antecedentes" class="tab-pane">
+                    <div class="card">
+                        <div id="antecedentesPaciente"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- Modal: Nueva consulta -->
+    <div class="modal-overlay" id="modalConsulta">
+        <div class="modal-box modal-lg">
+            <div class="modal-header">
+                <h2>Registrar Consulta Médica</h2>
+                <button class="modal-close" onclick="cerrarModalConsulta()">×</button>
+            </div>
+            <form id="formConsulta" novalidate>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Fecha de la consulta <span class="req">*</span></label>
+                        <input type="date" id="consFecha" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Médico tratante <span class="req">*</span></label>
+                        <select id="consDoctor" class="form-control" required>
+                            <option value="">Seleccione...</option>
+                            <option>Dr. Ramírez</option>
+                            <option>Dra. Torres</option>
+                            <option>Dr. Salazar</option>
+                            <option>Dra. Mendoza</option>
+                        </select>
+                        <span class="error-msg" id="err-consDoctor">Seleccione un médico.</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Motivo de consulta <span class="req">*</span></label>
+                    <input type="text" id="consMotivo" class="form-control" placeholder="Razón principal de la consulta" required>
+                    <span class="error-msg" id="err-consMotivo">Ingrese el motivo.</span>
+                </div>
+                <div class="form-group">
+                    <label>Síntomas / Anamnesis <span class="req">*</span></label>
+                    <textarea id="consSintomas" class="form-control" rows="3" placeholder="Descripción detallada de síntomas, inicio, evolución..." required></textarea>
+                    <span class="error-msg" id="err-consSintomas">Ingrese los síntomas.</span>
+                </div>
+
+                <!-- Signos vitales -->
+                <div class="form-section" style="margin-top:10px;">
+                    <h3>Signos Vitales</h3>
+                    <div class="form-grid-4">
+                        <div class="form-group">
+                            <label>Presión arterial</label>
+                            <input type="text" id="consPresion" class="form-control" placeholder="120/80">
+                            <span class="error-msg" id="err-consPresion">Formato: XXX/XX</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Temperatura (°C)</label>
+                            <input type="number" step="0.1" id="consTemp" class="form-control" placeholder="36.5">
+                            <span class="error-msg" id="err-consTemp">35.0 — 42.0 °C</span>
+                        </div>
+                        <div class="form-group">
+                            <label>Peso (kg)</label>
+                            <input type="number" step="0.1" id="consPeso" class="form-control" placeholder="70">
+                        </div>
+                        <div class="form-group">
+                            <label>Altura (cm)</label>
+                            <input type="number" step="1" id="consAltura" class="form-control" placeholder="165">
+                        </div>
+                        <div class="form-group">
+                            <label>SpO₂ (%)</label>
+                            <input type="number" step="1" id="consSat" class="form-control" placeholder="98">
+                        </div>
+                        <div class="form-group">
+                            <label>Frec. cardíaca</label>
+                            <input type="number" id="consFrecCard" class="form-control" placeholder="72 lpm">
+                        </div>
+                        <div class="form-group">
+                            <label>Frec. respiratoria</label>
+                            <input type="number" id="consFrecResp" class="form-control" placeholder="16 rpm">
+                        </div>
+                        <div class="form-group">
+                            <label>IMC (auto)</label>
+                            <input type="text" id="consImc" class="form-control" readonly placeholder="Automático">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Diagnóstico <span class="req">*</span></label>
+                    <textarea id="consDiagnostico" class="form-control" rows="2" placeholder="Diagnóstico médico (CIE-10 si aplica)..." required></textarea>
+                    <span class="error-msg" id="err-consDiagnostico">Ingrese el diagnóstico.</span>
+                </div>
+                <div class="form-group">
+                    <label>Tratamiento prescrito <span class="req">*</span></label>
+                    <textarea id="consTratamiento" class="form-control" rows="2" placeholder="Medicamentos, dosis, indicaciones..." required></textarea>
+                    <span class="error-msg" id="err-consTratamiento">Ingrese el tratamiento.</span>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label>Receta / Exámenes solicitados</label>
+                        <textarea id="consReceta" class="form-control" rows="2" placeholder="Exámenes de laboratorio, imagen, etc."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label>Plan de seguimiento</label>
+                        <input type="text" id="consSeguimiento" class="form-control" placeholder="Ej: Control en 30 días">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Observaciones adicionales</label>
+                    <textarea id="consObs" class="form-control" rows="2" placeholder="Notas clínicas adicionales..."></textarea>
+                </div>
+
+                <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:10px;">
+                    <button type="button" class="btn btn-secondary" onclick="cerrarModalConsulta()">Cancelar</button>
+                    <button type="submit" class="btn">Guardar Consulta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="shared/js/storage.js"></script>
+    <script src="shared/js/auth.js"></script>
+    <script src="shared/js/helpers.js"></script>
+    <script>
+    const { createApp, ref, computed, onMounted } = Vue;
+
+    createApp({
+        setup() {
+            const busquedaH      = ref('');
+            const listaPacH      = ref([]);
+
+            const pacientesFiltradosH = computed(() => {
+                const term = busquedaH.value.toLowerCase().trim();
+                if (!term) return listaPacH.value;
+                return listaPacH.value.filter(p =>
+                    (p.cedula + ' ' + p.nombres + ' ' + p.apellidos).toLowerCase().includes(term)
+                );
+            });
+
+            function cargarPacientesH() {
+                listaPacH.value = storage.get('pacientes') || [];
+            }
+
+            function verHistorialVue(id) {
+                if (window.verHistorialGlobal) window.verHistorialGlobal(id);
+            }
+
+            function contarConsultas(idPaciente) {
+                const consultas = storage.get('consultas') || [];
+                return consultas.filter(c => c.idPaciente === idPaciente).length;
+            }
+
+            onMounted(() => { cargarPacientesH(); });
+
+            window.vueRecargarHistorial = cargarPacientesH;
+
+            return { busquedaH, pacientesFiltradosH, verHistorialVue, contarConsultas };
+        }
+    }).mount('#app');
+
+    var pacienteActual = null;
+
+    document.addEventListener('DOMContentLoaded', function() {
+
+        // IMC automático en modal consulta
+        function recalcIMC() {
+            var p = parseFloat(document.getElementById('consPeso').value);
+            var a = parseFloat(document.getElementById('consAltura').value);
+            document.getElementById('consImc').value = validadores.calcularIMC(p, a);
+        }
+        document.getElementById('consPeso').addEventListener('input', recalcIMC);
+        document.getElementById('consAltura').addEventListener('input', recalcIMC);
+
+        // Presión arterial
+        document.getElementById('consPresion').addEventListener('blur', function() {
+            var ok = validadores.validarPresionArterial(this.value);
+            this.classList.toggle('error', !ok);
+            document.getElementById('err-consPresion').style.display = !ok ? 'block' : 'none';
+        });
+
+        // Temperatura
+        document.getElementById('consTemp').addEventListener('blur', function() {
+            var ok = validadores.validarTemperatura(this.value);
+            this.classList.toggle('error', !ok);
+            document.getElementById('err-consTemp').style.display = !ok ? 'block' : 'none';
+        });
+
+        // Guardar consulta
+        document.getElementById('formConsulta').addEventListener('submit', function(e) {
+            e.preventDefault();
+            if (!pacienteActual) return;
+            if (!validarFormConsulta()) return;
+
+            var consulta = {
+                id: 'cons_' + Date.now(),
+                idPaciente: pacienteActual.id,
+                fecha: document.getElementById('consFecha').value,
+                doctor: document.getElementById('consDoctor').value,
+                motivo: document.getElementById('consMotivo').value,
+                sintomas: document.getElementById('consSintomas').value,
+                presion: document.getElementById('consPresion').value,
+                temp: document.getElementById('consTemp').value,
+                peso: document.getElementById('consPeso').value,
+                altura: document.getElementById('consAltura').value,
+                imc: document.getElementById('consImc').value,
+                saturacion: document.getElementById('consSat').value,
+                frecCard: document.getElementById('consFrecCard').value,
+                frecResp: document.getElementById('consFrecResp').value,
+                diagnostico: document.getElementById('consDiagnostico').value,
+                tratamiento: document.getElementById('consTratamiento').value,
+                receta: document.getElementById('consReceta').value,
+                seguimiento: document.getElementById('consSeguimiento').value,
+                observaciones: document.getElementById('consObs').value
+            };
+
+            var lista = storage.get('consultas') || [];
+            lista.push(consulta);
+            storage.set('consultas', lista);
+            cerrarModalConsulta();
+            cargarConsultas();
+            toast.success('Consulta registrada correctamente.');
+        });
+    });
+
+    function validarFormConsulta() {
+        var ok = true;
+        function chk(cond, campo, errId) {
+            var el = document.getElementById(campo);
+            if (el) { el.classList.toggle('error', !cond); }
+            var er = document.getElementById(errId);
+            if (er) er.style.display = !cond ? 'block' : 'none';
+            if (!cond) ok = false;
+        }
+        chk(!!document.getElementById('consDoctor').value, 'consDoctor', 'err-consDoctor');
+        chk(document.getElementById('consMotivo').value.trim().length >= 3, 'consMotivo', 'err-consMotivo');
+        chk(document.getElementById('consSintomas').value.trim().length >= 5, 'consSintomas', 'err-consSintomas');
+        chk(document.getElementById('consDiagnostico').value.trim().length >= 3, 'consDiagnostico', 'err-consDiagnostico');
+        chk(document.getElementById('consTratamiento').value.trim().length >= 3, 'consTratamiento', 'err-consTratamiento');
+        if (!ok) toast.error('Complete los campos requeridos de la consulta.');
+        return ok;
+    }
+
+    window.verHistorialGlobal = window.verHistorial = function(idPaciente) {
+        var pacientes = storage.get('pacientes') || [];
+        pacienteActual = pacientes.find(function(p) { return p.id === idPaciente; });
+        if (!pacienteActual) return;
+
+        // Llenar encabezado
+        var iniciales = (pacienteActual.nombres || ' ').split(' ').map(function(n){ return n[0] || ''; }).join('').substring(0,2).toUpperCase();
+        document.getElementById('patAvatar').textContent = iniciales;
+        document.getElementById('nombrePacienteLabel').textContent = pacienteActual.nombres + ' ' + pacienteActual.apellidos;
+        document.getElementById('cedulaPacienteLabel').textContent = pacienteActual.cedula;
+        document.getElementById('edadPacienteLabel').textContent = (pacienteActual.edad || '—') + ' — ' + (pacienteActual.genero || '—');
+        document.getElementById('sangrePacienteLabel').textContent = pacienteActual.tipoSangre || '—';
+        document.getElementById('alergiasPacienteLabel').textContent = pacienteActual.alergias || 'Ninguna conocida';
+        document.getElementById('telPacienteLabel').textContent = pacienteActual.telCelular || '—';
+        document.getElementById('ciudadPacienteLabel').textContent = (pacienteActual.ciudad || '') + (pacienteActual.provincia ? ', ' + pacienteActual.provincia : '');
+
+        // Llenar tab datos
+        document.getElementById('datosPacienteDetalle').innerHTML = generarHTMLDatos(pacienteActual);
+        document.getElementById('antecedentesPaciente').innerHTML = generarHTMLAntecedentes(pacienteActual);
+
+        document.getElementById('vistaSelectorPaciente').style.display = 'none';
+        document.getElementById('vistaHistorialDetalle').style.display = 'block';
+        cambiarTab('consultas', document.querySelector('.tab-btn'));
+        cargarConsultas();
+        window.scrollTo(0,0);
+    };
+
+    function generarHTMLDatos(p) {
+        var filas = [
+            ['Cédula', p.cedula], ['N° Historia', p.nroHistoria || '—'],
+            ['Nombres', p.nombres], ['Apellidos', p.apellidos],
+            ['Fecha nacimiento', p.fechaNacimiento || '—'], ['Edad', p.edad || '—'],
+            ['Género', p.genero || '—'], ['Estado civil', p.estadoCivil || '—'],
+            ['Tipo de sangre', p.tipoSangre || '—'], ['Nacionalidad', p.nacionalidad || '—'],
+            ['Etnia', p.etnia || '—'], ['Instrucción', p.instruccion || '—'],
+            ['Ocupación', p.ocupacion || '—'], ['Celular', p.telCelular || '—'],
+            ['Teléfono fijo', p.telFijo || '—'], ['Email', p.email || '—'],
+            ['Dirección', p.direccion || '—'], ['Ciudad', p.ciudad || '—'],
+            ['Provincia', p.provincia || '—'], ['Sector', p.sector || '—'],
+            ['Contacto emergencia', (p.contactoNombre || '—') + ' (' + (p.contactoRelacion || '—') + ')'],
+            ['Tel. emergencia', p.contactoTel || '—'],
+            ['Registro', p.fechaRegistro || '—']
+        ];
+        var html = '<div class="form-grid-2">';
+        filas.forEach(function(f) {
+            html += '<div><small style="color:var(--text-muted);display:block;">' + f[0] + '</small><strong>' + f[1] + '</strong></div>';
+        });
+        html += '</div>';
+        return html;
+    }
+
+    function generarHTMLAntecedentes(p) {
+        var items = [
+            ['Alergias', p.alergias || 'Ninguna conocida'],
+            ['Medicamentos actuales', p.medicamentos || 'Ninguno'],
+            ['Antecedentes personales', p.antPersonales || 'Sin antecedentes relevantes'],
+            ['Antecedentes familiares', p.antFamiliares || 'Sin antecedentes relevantes'],
+            ['Hábitos', p.habitos || 'No especificado'],
+            ['Obs. adicionales', p.obsAdicionales || '—'],
+            ['Peso', (p.peso ? p.peso + ' kg' : '—')],
+            ['Altura', (p.altura ? p.altura + ' cm' : '—')],
+            ['IMC', (p.imc || '—') + (p.clasificacionIMC ? ' (' + p.clasificacionIMC + ')' : '')],
+            ['Seguro', p.seguro || 'Sin seguro']
+        ];
+        var html = '<div style="display:flex;flex-direction:column;gap:14px;">';
+        items.forEach(function(it) {
+            html += '<div style="border-bottom:1px solid #f3f4f6;padding-bottom:10px;">' +
+                    '<div style="font-weight:600;margin-bottom:4px;">' + it[0] + '</div>' +
+                    '<div style="color:var(--text-main);">' + it[1] + '</div></div>';
+        });
+        html += '</div>';
+        return html;
+    }
+
+    function cargarConsultas() {
+        if (!pacienteActual) return;
+        var contenedor = document.getElementById('contenedorConsultas');
+        var consultas = (storage.get('consultas') || [])
+            .filter(function(c) { return c.idPaciente === pacienteActual.id; })
+            .sort(function(a, b) { return b.fecha > a.fecha ? 1 : -1; });
+
+        document.getElementById('numConsultas').textContent = consultas.length;
+
+        if (!consultas.length) {
+            contenedor.innerHTML = '<div class="empty-state"><div class="empty-icon"></div><p>No hay consultas registradas aún.</p></div>';
+            return;
+        }
+
+        contenedor.innerHTML = '';
+        consultas.forEach(function(c) {
+            var div = document.createElement('div');
+            div.className = 'consulta-card';
+            div.innerHTML =
+                '<div class="consulta-card-header">' +
+                  '<div><strong style="color:var(--primary);font-size:1rem;">' + c.fecha + '</strong>' +
+                  '<br><small>Atendido por: ' + c.doctor + '</small></div>' +
+                  '<div style="text-align:right;">' +
+                    '<small style="color:var(--text-muted);">Motivo: ' + (c.motivo || '—') + '</small>' +
+                    '<br><button class="btn btn-sm btn-danger" style="margin-top:4px;display:' + (auth.can('pacientes_eliminar') ? 'inline-block' : 'none') + ';" onclick="eliminarConsulta(\'' + c.id + '\')">Eliminar</button>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="consulta-vitals">' +
+                  vital('PA', c.presion, 'mmHg') +
+                  vital('Temp', c.temp, '°C') +
+                  vital('Peso', c.peso, 'kg') +
+                  vital('Altura', c.altura, 'cm') +
+                  vital('SpO₂', c.saturacion, '%') +
+                  vital('FC', c.frecCard, 'lpm') +
+                  vital('FR', c.frecResp, 'rpm') +
+                  vital('IMC', c.imc, '') +
+                '</div>' +
+                '<div style="margin-bottom:10px;">' +
+                  '<strong>Síntomas:</strong> ' + c.sintomas + '</div>' +
+                '<div style="background:#f9fafb;border-radius:6px;padding:12px;">' +
+                  '<p><strong>Diagnóstico:</strong> ' + c.diagnostico + '</p>' +
+                  '<p style="margin-top:6px;"><strong>Tratamiento:</strong> ' + c.tratamiento + '</p>' +
+                  (c.receta ? '<p style="margin-top:6px;"><strong>Receta/Exámenes:</strong> ' + c.receta + '</p>' : '') +
+                  (c.seguimiento ? '<p style="margin-top:6px;"><strong>Seguimiento:</strong> ' + c.seguimiento + '</p>' : '') +
+                  (c.observaciones ? '<p style="margin-top:6px;"><strong>Obs:</strong> ' + c.observaciones + '</p>' : '') +
+                '</div>';
+            contenedor.appendChild(div);
+        });
+    }
+
+    function vital(lbl, val, unit) {
+        if (!val) return '';
+        return '<div class="vital-item"><span>' + lbl + '</span><strong>' + val + ' ' + unit + '</strong></div>';
+    }
+
+    window.eliminarConsulta = function(id) {
+        if (!confirm('¿Eliminar esta consulta permanentemente?')) return;
+        var lista = (storage.get('consultas') || []).filter(function(c) { return c.id !== id; });
+        storage.set('consultas', lista);
+        cargarConsultas();
+        toast.success('Consulta eliminada.');
+    };
+
+    window.volverSelector = function() {
+        pacienteActual = null;
+        document.getElementById('vistaHistorialDetalle').style.display = 'none';
+        document.getElementById('vistaSelectorPaciente').style.display = 'block';
+        if (window.vueRecargarHistorial) window.vueRecargarHistorial();
+    };
+
+    window.cambiarTab = function(tabId, btn) {
+        document.querySelectorAll('.tab-pane').forEach(function(p) { p.classList.remove('active'); });
+        document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+        document.getElementById('tab-' + tabId).classList.add('active');
+        if (btn) btn.classList.add('active');
+    };
+
+    window.abrirModalConsulta = function() {
+        document.getElementById('formConsulta').reset();
+        document.querySelectorAll('#formConsulta .form-control').forEach(function(el) { el.classList.remove('error','valid'); });
+        document.querySelectorAll('#formConsulta .error-msg').forEach(function(el) { el.style.display='none'; });
+        document.getElementById('consFecha').valueAsDate = new Date();
+        document.getElementById('consImc').value = '';
+        document.getElementById('modalConsulta').classList.add('active');
+    };
+
+    window.cerrarModalConsulta = function() {
+        document.getElementById('modalConsulta').classList.remove('active');
+    };
+    </script>
+</body>
+</html>

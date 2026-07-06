@@ -1,0 +1,17 @@
+/* shared/css/variables.css */
+:root {
+    --primary: #e61937;
+    --primary-dark: #b9142c;
+    --primary-light: #fde8eb;
+    --sidebar-bg: #2d3238;
+    --bg-light: #f4f6f8;
+    --text-main: #333333;
+    --text-muted: #6b7280;
+    --white: #ffffff;
+    --border-radius: 8px;
+    --font-main: 'Segoe UI', system-ui, sans-serif;
+    --success: #16a34a;
+    --warning: #d97706;
+    --danger: #dc2626;
+    --info: #2563eb;
+}
